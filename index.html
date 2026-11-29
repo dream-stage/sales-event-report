@@ -1795,6 +1795,7 @@
                 const cbName = '__gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
                 const script = document.createElement('script');
                 script.setAttribute('data-gas-jsonp', '1');
+                script.async = true;
                 let timer = null;
                 let settled = false;
 
@@ -1831,36 +1832,56 @@
                     reject(new Error('通信がタイムアウトしました'));
                 }, timeoutMs);
 
-                document.head.appendChild(script);
+                (document.head || document.documentElement || document.body).appendChild(script);
             });
         }
 
-        async function fetchGasGet(url, paramsObj = {}, timeoutMs = 12000) {
-            if (!url) throw new Error('連携URLが未設定です');
+        function parseGasPayloadText(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text) throw new Error('空の応答が返りました');
+            const cbMatch = text.match(/^[a-zA-Z0-9_$.]+\s*\(([\s\S]*)\)\s*;?$/);
+            const jsonStr = cbMatch ? cbMatch[1] : text;
+            const parsed = JSON.parse(jsonStr);
+            if (parsed && typeof parsed === 'object') return parsed;
+            throw new Error('JSON形式ではありません');
+        }
+
+        async function fetchGasViaFetch(url, paramsObj = {}, timeoutMs = 14000) {
             const sep = url.includes('?') ? '&' : '?';
             const query = Object.entries({ ...paramsObj, _t: Date.now() })
                 .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v ?? ''))}`)
                 .join('&');
             const targetUrl = `${url}${sep}${query}`;
-
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), timeoutMs);
                 const res = await fetch(targetUrl, {
                     method: 'GET',
                     mode: 'cors',
                     credentials: 'omit',
                     redirect: 'follow',
+                    cache: 'no-store',
                     signal: controller.signal
                 });
+                const text = await res.text();
+                return parseGasPayloadText(text);
+            } finally {
                 clearTimeout(timer);
-                const text = (await res.text() || '').trim();
-                if (!text) throw new Error('空の応答が返りました');
-                const cbMatch = text.match(/^[a-zA-Z0-9_$.]+\s*\(([\s\S]*)\)\s*;?$/);
-                const jsonStr = cbMatch ? cbMatch[1] : text;
-                const parsed = JSON.parse(jsonStr);
-                if (parsed && typeof parsed === 'object') return parsed;
-                throw new Error('JSON形式ではありません');
+            }
+        }
+
+        async function fetchGasGet(url, paramsObj = {}, timeoutMs = 14000) {
+            if (!url) throw new Error('連携URLが未設定です');
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+            if (isMobile) {
+                try {
+                    return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
+                } catch (jsonpErr) {
+                    return await fetchGasViaFetch(url, paramsObj, timeoutMs);
+                }
+            }
+            try {
+                return await fetchGasViaFetch(url, paramsObj, timeoutMs);
             } catch (err) {
                 return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
             }
@@ -2042,17 +2063,16 @@
 
         async function fetchReportsFromSheet(silent = true) {
             renderHistoryModalList();
-            if (!gasWebAppUrl) {
+            const effectiveGasUrl = String(gasWebAppUrl || DEFAULT_GAS_URL || '').trim();
+            if (!effectiveGasUrl) {
                 setHistorySyncStatusText(`端末内の履歴を表示中（${savedReports.length}件・シート未連携）`);
                 if (!silent) showToast('シート連携URLが未設定のため、端末内の履歴を表示しています', 'info');
                 return;
             }
+            gasWebAppUrl = effectiveGasUrl;
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
             try {
-                const isMobileOrGh = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || /github\.io/i.test(window.location.hostname || '');
-                const res = isMobileOrGh
-                    ? await fetchGasJsonp(gasWebAppUrl, { action: 'getReports' }, 20000).catch(() => fetchGasGet(gasWebAppUrl, { action: 'getReports' }, 18000))
-                    : await fetchGasGet(gasWebAppUrl, { action: 'getReports' }, 18000);
+                const res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 18000);
                 const notice = document.getElementById('history-sync-notice');
                 const rawReports = Array.isArray(res?.reports)
                     ? res.reports
