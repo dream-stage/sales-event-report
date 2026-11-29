@@ -1839,7 +1839,8 @@
         function parseGasPayloadText(rawText) {
             const text = String(rawText || '').trim();
             if (!text) throw new Error('空の応答が返りました');
-            const cbMatch = text.match(/^[a-zA-Z0-9_$.]+\s*\(([\s\S]*)\)\s*;?$/);
+            // JSONPコールバック形式（例: cb({...}); または cb({...})）および先頭・末尾の余分な空白/セミコロンに対応
+            const cbMatch = text.match(/^[a-zA-Z0-9_$.]+\s*\(\s*([\s\S]*?)\s*\)\s*;?$/);
             const jsonStr = cbMatch ? cbMatch[1] : text;
             const parsed = JSON.parse(jsonStr);
             if (parsed && typeof parsed === 'object') return parsed;
@@ -1870,20 +1871,17 @@
             }
         }
 
-        async function fetchGasGet(url, paramsObj = {}, timeoutMs = 14000) {
+        async function fetchGasGet(url, paramsObj = {}, timeoutMs = 15000) {
             if (!url) throw new Error('連携URLが未設定です');
-            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
-            if (isMobile) {
+            // PCで読み込める実績があるため、まずは fetch(CORS) で取得を試行し、失敗時のみ JSONP にフォールバックする
+            try {
+                return await fetchGasViaFetch(url, paramsObj, timeoutMs);
+            } catch (fetchErr) {
                 try {
                     return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
                 } catch (jsonpErr) {
-                    return await fetchGasViaFetch(url, paramsObj, timeoutMs);
+                    throw new Error(fetchErr?.message || jsonpErr?.message || '通信に失敗しました');
                 }
-            }
-            try {
-                return await fetchGasViaFetch(url, paramsObj, timeoutMs);
-            } catch (err) {
-                return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
             }
         }
 
@@ -2072,11 +2070,11 @@
             gasWebAppUrl = effectiveGasUrl;
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
             try {
-                const res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 18000);
+                const res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 20000);
                 const notice = document.getElementById('history-sync-notice');
                 const rawReports = Array.isArray(res?.reports)
                     ? res.reports
-                    : (Array.isArray(res?.data) ? res.data : (Array.isArray(res?.rows) ? res.rows : null));
+                    : (Array.isArray(res?.data) ? res.data : (Array.isArray(res?.rows) ? res.rows : (Array.isArray(res) ? res : null)));
 
                 if (res && res.status !== 'error' && Array.isArray(rawReports)) {
                     notice?.classList.add('hidden');
