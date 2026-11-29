@@ -1874,28 +1874,26 @@
                 .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v ?? ''))}`)
                 .join('&');
             const targetUrl = `${baseUrl}${sep}${query}`;
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
             try {
-                const res = await fetch(targetUrl, {
+                const fetchOptions = {
                     method: 'GET',
                     mode: 'cors',
                     credentials: 'omit',
                     redirect: 'follow',
-                    referrerPolicy: 'strict-origin-when-cross-origin',
-                    cache: 'no-store',
-                    headers: {
-                        'Accept': 'application/json, text/javascript, text/plain, */*'
-                    },
-                    signal: controller.signal
-                });
+                    referrerPolicy: 'no-referrer',
+                    cache: 'no-store'
+                };
+                if (controller) fetchOptions.signal = controller.signal;
+                const res = await fetch(targetUrl, fetchOptions);
                 if (!res.ok && res.status !== 0) {
                     throw new Error(`HTTP ${res.status}`);
                 }
                 const text = await res.text();
                 return parseGasPayloadText(text);
             } finally {
-                clearTimeout(timer);
+                if (timer) clearTimeout(timer);
             }
         }
 
@@ -2107,10 +2105,10 @@
             try {
                 let res = null;
                 try {
-                    res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 24000);
+                    res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 25000);
                 } catch (firstErr) {
                     try {
-                        res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 24000);
+                        res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 25000);
                     } catch (secondErr) {
                         throw new Error(secondErr?.message || firstErr?.message || '通信に失敗しました');
                     }
