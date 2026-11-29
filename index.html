@@ -1867,11 +1867,13 @@
         }
 
         async function fetchGasViaFetch(url, paramsObj = {}, timeoutMs = 14000) {
-            const sep = url.includes('?') ? '&' : '?';
-            const query = Object.entries({ ...paramsObj, _t: Date.now() })
+            const baseUrl = String(url || DEFAULT_GAS_URL || '').trim();
+            if (!baseUrl) throw new Error('連携URLが未設定です');
+            const sep = baseUrl.includes('?') ? '&' : '?';
+            const query = Object.entries({ ...(paramsObj || {}), _t: Date.now(), _r: Math.random().toString(36).slice(2, 8) })
                 .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v ?? ''))}`)
                 .join('&');
-            const targetUrl = `${url}${sep}${query}`;
+            const targetUrl = `${baseUrl}${sep}${query}`;
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
@@ -1880,10 +1882,16 @@
                     mode: 'cors',
                     credentials: 'omit',
                     redirect: 'follow',
-                    referrerPolicy: 'no-referrer',
+                    referrerPolicy: 'strict-origin-when-cross-origin',
                     cache: 'no-store',
+                    headers: {
+                        'Accept': 'application/json, text/javascript, text/plain, */*'
+                    },
                     signal: controller.signal
                 });
+                if (!res.ok && res.status !== 0) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
                 const text = await res.text();
                 return parseGasPayloadText(text);
             } finally {
@@ -1892,24 +1900,25 @@
         }
 
         async function fetchGasGet(url, paramsObj = {}, timeoutMs = 15000) {
-            if (!url) throw new Error('連携URLが未設定です');
-            // スマホ環境ではCSPやサードパーティCookie制限でJSONPがブロックされるケースが多いためfetchを優先し、失敗時のみJSONPを併用する
+            const targetBase = String(url || DEFAULT_GAS_URL || '').trim();
+            if (!targetBase) throw new Error('連携URLが未設定です');
+            // GitHub Pages等のHTTPS環境およびスマホブラウザではfetchを優先し、失敗時のみJSONPへフォールバックする
             if (isMobileOrTouchEnv()) {
                 try {
-                    return await fetchGasViaFetch(url, paramsObj, Math.max(timeoutMs, 18000));
+                    return await fetchGasViaFetch(targetBase, paramsObj, Math.max(timeoutMs, 20000));
                 } catch (fetchErr) {
                     try {
-                        return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
+                        return await fetchGasJsonp(targetBase, paramsObj, Math.max(timeoutMs, 20000));
                     } catch (jsonpErr) {
                         throw new Error(fetchErr?.message || jsonpErr?.message || '通信に失敗しました');
                     }
                 }
             }
             try {
-                return await fetchGasViaFetch(url, paramsObj, Math.max(timeoutMs, 16000));
+                return await fetchGasViaFetch(targetBase, paramsObj, Math.max(timeoutMs, 18000));
             } catch (fetchErr) {
                 try {
-                    return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
+                    return await fetchGasJsonp(targetBase, paramsObj, Math.max(timeoutMs, 18000));
                 } catch (jsonpErr) {
                     throw new Error(fetchErr?.message || jsonpErr?.message || '通信に失敗しました');
                 }
@@ -2092,31 +2101,18 @@
 
         async function fetchReportsFromSheet(silent = true) {
             renderHistoryModalList();
-            const effectiveGasUrl = String(gasWebAppUrl || DEFAULT_GAS_URL || '').trim();
-            if (!effectiveGasUrl) {
-                setHistorySyncStatusText(`端末内の履歴を表示中（${savedReports.length}件・シート未連携）`);
-                if (!silent) showToast('シート連携URLが未設定のため、端末内の履歴を表示しています', 'info');
-                return;
-            }
+            const effectiveGasUrl = String(gasWebAppUrl || DEFAULT_GAS_URL || '').trim() || DEFAULT_GAS_URL;
             gasWebAppUrl = effectiveGasUrl;
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
             try {
                 let res = null;
-                if (isMobileOrTouchEnv()) {
+                try {
+                    res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 24000);
+                } catch (firstErr) {
                     try {
-                        res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 22000);
-                    } catch (firstErr) {
-                        res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 22000);
-                    }
-                } else {
-                    try {
-                        res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 22000);
-                    } catch (firstErr) {
-                        try {
-                            res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 22000);
-                        } catch (secondErr) {
-                            res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 22000);
-                        }
+                        res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 24000);
+                    } catch (secondErr) {
+                        throw new Error(secondErr?.message || firstErr?.message || '通信に失敗しました');
                     }
                 }
                 const notice = document.getElementById('history-sync-notice');
