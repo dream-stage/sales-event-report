@@ -1796,6 +1796,8 @@
                 const script = document.createElement('script');
                 script.setAttribute('data-gas-jsonp', '1');
                 script.async = true;
+                script.defer = true;
+                script.referrerPolicy = 'no-referrer';
                 let timer = null;
                 let settled = false;
 
@@ -1832,7 +1834,7 @@
                     reject(new Error('通信がタイムアウトしました'));
                 }, timeoutMs);
 
-                (document.head || document.documentElement || document.body).appendChild(script);
+                (document.body || document.head || document.documentElement).appendChild(script);
             });
         }
 
@@ -1841,7 +1843,16 @@
             if (!text) throw new Error('空の応答が返りました');
             // JSONPコールバック形式（例: cb({...}); または cb({...})）および先頭・末尾の余分な空白/セミコロンに対応
             const cbMatch = text.match(/^[a-zA-Z0-9_$.]+\s*\(\s*([\s\S]*?)\s*\)\s*;?$/);
-            const jsonStr = cbMatch ? cbMatch[1] : text;
+            let jsonStr = cbMatch ? cbMatch[1] : text;
+            const firstBrace = jsonStr.indexOf('{');
+            const firstBracket = jsonStr.indexOf('[');
+            const startIdx = (firstBrace === -1) ? firstBracket : ((firstBracket === -1) ? firstBrace : Math.min(firstBrace, firstBracket));
+            const lastBrace = jsonStr.lastIndexOf('}');
+            const lastBracket = jsonStr.lastIndexOf(']');
+            const endIdx = Math.max(lastBrace, lastBracket);
+            if (startIdx >= 0 && endIdx > startIdx) {
+                jsonStr = jsonStr.slice(startIdx, endIdx + 1);
+            }
             const parsed = JSON.parse(jsonStr);
             if (parsed && typeof parsed === 'object') return parsed;
             throw new Error('JSON形式ではありません');
@@ -1861,6 +1872,7 @@
                     mode: 'cors',
                     credentials: 'omit',
                     redirect: 'follow',
+                    referrerPolicy: 'no-referrer',
                     cache: 'no-store',
                     signal: controller.signal
                 });
@@ -1873,18 +1885,19 @@
 
         async function fetchGasGet(url, paramsObj = {}, timeoutMs = 15000) {
             if (!url) throw new Error('連携URLが未設定です');
-            const isMobileOrTouch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
-                || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+            const isMobileOrTouch = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '')
+                || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches)
+                || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 1280);
 
             if (isMobileOrTouch) {
                 try {
                     return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
                 } catch (jsonpErr) {
-                    return await fetchGasViaFetch(url, paramsObj, timeoutMs);
+                    return await fetchGasViaFetch(url, paramsObj, Math.max(timeoutMs, 16000));
                 }
             }
 
-            // PC環境は fetch(CORS) を優先し、失敗時のみ JSONP にフォールバック
+            // PCサイト表示時でもタッチ端末や失敗時は両方試す
             try {
                 return await fetchGasViaFetch(url, paramsObj, timeoutMs);
             } catch (fetchErr) {
@@ -2081,7 +2094,17 @@
             gasWebAppUrl = effectiveGasUrl;
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
             try {
-                const res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 20000);
+                let res = null;
+                try {
+                    res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 20000);
+                } catch (firstErr) {
+                    // スマホ回線やPCサイト表示切替時の瞬間的な失敗に備えて別経路で1回再試行
+                    try {
+                        res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 22000);
+                    } catch (secondErr) {
+                        res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 22000);
+                    }
+                }
                 const notice = document.getElementById('history-sync-notice');
                 const rawReports = Array.isArray(res?.reports)
                     ? res.reports
