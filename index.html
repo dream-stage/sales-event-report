@@ -989,7 +989,9 @@
             "function doGet(e) {",
             "  try {",
             "    const ss = SpreadsheetApp.getActiveSpreadsheet();",
-            "    const action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : 'ping';",
+            "    const params = (e && e.parameter) ? e.parameter : {};",
+            "    const rawAction = params.action || params.mode || params.type || 'ping';",
+            "    const action = String(rawAction || '').trim();",
             "    if (action === 'ping') {",
             "      const sheet = resolveReportSheet(ss);",
             "      ensureStoreMasterSheet(ss);",
@@ -1009,8 +1011,8 @@
             "      const items = readProductMasterFromSheet(ss);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, items: items }, e);",
             "    }",
-            "    if (action === 'syncProducts' && e.parameter && e.parameter.itemsJson) {",
-            "      const items = JSON.parse(e.parameter.itemsJson);",
+            "    if (action === 'syncProducts' && params.itemsJson) {",
+            "      const items = JSON.parse(params.itemsJson);",
             "      const count = writeProductMasterToSheet(ss, items);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, count: count }, e);",
             "    }",
@@ -1018,12 +1020,12 @@
             "      const stores = readStoreMasterFromSheet(ss);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, stores: stores }, e);",
             "    }",
-            "    if (action === 'syncStores' && e.parameter && e.parameter.storesJson) {",
-            "      const stores = JSON.parse(e.parameter.storesJson);",
+            "    if (action === 'syncStores' && params.storesJson) {",
+            "      const stores = JSON.parse(params.storesJson);",
             "      writeStoreMasterToSheet(ss, stores);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION }, e);",
             "    }",
-            "    if (action === 'getReports') {",
+            "    if (action === 'getReports' || action === 'getHistory' || action === 'listReports') {",
             "      try { removeDuplicateRowsFromSheet(ss); } catch (dupErr) {}",
             "      const reports = readReportsFromSheet(ss);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, reports: reports, count: reports.length }, e);",
@@ -1885,21 +1887,24 @@
 
         async function fetchGasGet(url, paramsObj = {}, timeoutMs = 15000) {
             if (!url) throw new Error('連携URLが未設定です');
+            // GitHub Pagesやモバイルブラウザ環境でfetchがCORS/リダイレクト/キャッシュ制約で失敗するケースに備え、JSONPとfetchを併用する
             const isMobileOrTouch = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '')
-                || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches)
-                || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 1280);
+                || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
             if (isMobileOrTouch) {
                 try {
                     return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
                 } catch (jsonpErr) {
-                    return await fetchGasViaFetch(url, paramsObj, Math.max(timeoutMs, 16000));
+                    try {
+                        return await fetchGasViaFetch(url, paramsObj, Math.max(timeoutMs, 16000));
+                    } catch (fetchErr) {
+                        throw new Error(jsonpErr?.message || fetchErr?.message || '通信に失敗しました');
+                    }
                 }
             }
 
-            // PCサイト表示時でもタッチ端末や失敗時は両方試す
             try {
-                return await fetchGasViaFetch(url, paramsObj, timeoutMs);
+                return await fetchGasViaFetch(url, paramsObj, Math.max(timeoutMs, 16000));
             } catch (fetchErr) {
                 try {
                     return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
@@ -2093,16 +2098,35 @@
             }
             gasWebAppUrl = effectiveGasUrl;
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
+            let lastErr = null;
             try {
                 let res = null;
-                try {
-                    res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 20000);
-                } catch (firstErr) {
-                    // スマホ回線やPCサイト表示切替時の瞬間的な失敗に備えて別経路で1回再試行
+                const isMobileOrTouch = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '')
+                    || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+                if (isMobileOrTouch) {
                     try {
                         res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 22000);
-                    } catch (secondErr) {
+                    } catch (firstMobileErr) {
+                        lastErr = firstMobileErr;
+                        try {
+                            res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 22000);
+                        } catch (secondMobileErr) {
+                            lastErr = secondMobileErr;
+                            res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 22000);
+                        }
+                    }
+                } else {
+                    try {
                         res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 22000);
+                    } catch (firstErr) {
+                        lastErr = firstErr;
+                        try {
+                            res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 22000);
+                        } catch (secondErr) {
+                            lastErr = secondErr;
+                            res = await fetchGasGet(effectiveGasUrl, { action: 'getReports' }, 22000);
+                        }
                     }
                 }
                 const notice = document.getElementById('history-sync-notice');
@@ -2145,9 +2169,9 @@
                 }
             } catch (e) {
                 renderHistoryModalList();
-                const errText = e && e.message ? `（${e.message}）` : '';
-                setHistorySyncStatusText(`端末内の履歴を表示中（${savedReports.length}件・通信再試行可能）${errText}`);
-                if (!silent) showToast(`シートからの履歴読込に失敗しました: ${e.message || '通信エラー'}`, 'warning');
+                const msg = (e && e.message) || (lastErr && lastErr.message) || '通信エラー';
+                setHistorySyncStatusText(`端末内の履歴を表示中（${savedReports.length}件・通信再試行可能）（${msg}）`);
+                if (!silent) showToast(`シートからの履歴読込に失敗しました: ${msg}`, 'warning');
             }
         }
 
@@ -3630,6 +3654,7 @@
             if (gasWebAppUrl) {
                 applyGasStatusBadge('connected', 'シート即時連携中');
                 setTimeout(() => {
+                    fetchReportsFromSheet(true);
                     checkGasDeploymentStatus(true).then(ok => {
                         if (ok) {
                             fetchStoreMasterFromSheet(true);
