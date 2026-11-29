@@ -1846,7 +1846,13 @@
             try {
                 const controller = new AbortController();
                 const timer = setTimeout(() => controller.abort(), timeoutMs);
-                const res = await fetch(targetUrl, { method: 'GET', redirect: 'follow', signal: controller.signal });
+                const res = await fetch(targetUrl, {
+                    method: 'GET',
+                    mode: 'cors',
+                    credentials: 'omit',
+                    redirect: 'follow',
+                    signal: controller.signal
+                });
                 clearTimeout(timer);
                 const text = (await res.text() || '').trim();
                 if (!text) throw new Error('空の応答が返りました');
@@ -1856,7 +1862,7 @@
                 if (parsed && typeof parsed === 'object') return parsed;
                 throw new Error('JSON形式ではありません');
             } catch (err) {
-                return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 16000));
+                return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
             }
         }
 
@@ -2043,7 +2049,10 @@
             }
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
             try {
-                const res = await fetchGasGet(gasWebAppUrl, { action: 'getReports' }, 18000);
+                const isMobileOrGh = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || /github\.io/i.test(window.location.hostname || '');
+                const res = isMobileOrGh
+                    ? await fetchGasJsonp(gasWebAppUrl, { action: 'getReports' }, 20000).catch(() => fetchGasGet(gasWebAppUrl, { action: 'getReports' }, 18000))
+                    : await fetchGasGet(gasWebAppUrl, { action: 'getReports' }, 18000);
                 const notice = document.getElementById('history-sync-notice');
                 const rawReports = Array.isArray(res?.reports)
                     ? res.reports
