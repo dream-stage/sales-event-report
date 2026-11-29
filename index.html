@@ -2102,21 +2102,58 @@
             const effectiveGasUrl = String(gasWebAppUrl || DEFAULT_GAS_URL || '').trim() || DEFAULT_GAS_URL;
             gasWebAppUrl = effectiveGasUrl;
             setHistorySyncStatusText('スプレッドシートから履歴を確認中...');
+
+            const extractReportsArray = (payload) => {
+                if (!payload || typeof payload !== 'object' || payload.status === 'error') return null;
+                if (Array.isArray(payload.reports)) return payload.reports;
+                if (Array.isArray(payload.data)) return payload.data;
+                if (Array.isArray(payload.rows)) return payload.rows;
+                if (payload.result && Array.isArray(payload.result.reports)) return payload.result.reports;
+                return null;
+            };
+
+            const raceGasGet = (paramsObj, timeoutMs = 25000) => {
+                return new Promise((resolve, reject) => {
+                    let settled = false;
+                    let failCount = 0;
+                    let lastErr = null;
+                    const timer = setTimeout(() => {
+                        if (!settled) {
+                            settled = true;
+                            reject(lastErr || new Error('通信がタイムアウトしました'));
+                        }
+                    }, timeoutMs);
+
+                    const onSuccess = (data) => {
+                        if (settled) return;
+                        if (extractReportsArray(data) !== null || (data && data.status === 'ok')) {
+                            settled = true;
+                            clearTimeout(timer);
+                            resolve(data);
+                        } else {
+                            onFailure(new Error(data?.message || '履歴データの形式が不正です'));
+                        }
+                    };
+
+                    const onFailure = (err) => {
+                        lastErr = err;
+                        failCount++;
+                        if (failCount >= 2 && !settled) {
+                            settled = true;
+                            clearTimeout(timer);
+                            reject(lastErr || new Error('通信に失敗しました'));
+                        }
+                    };
+
+                    fetchGasViaFetch(effectiveGasUrl, paramsObj, timeoutMs - 1000).then(onSuccess, onFailure);
+                    fetchGasJsonp(effectiveGasUrl, paramsObj, timeoutMs - 1000).then(onSuccess, onFailure);
+                });
+            };
+
             try {
-                let res = null;
-                try {
-                    res = await fetchGasViaFetch(effectiveGasUrl, { action: 'getReports' }, 25000);
-                } catch (firstErr) {
-                    try {
-                        res = await fetchGasJsonp(effectiveGasUrl, { action: 'getReports' }, 25000);
-                    } catch (secondErr) {
-                        throw new Error(secondErr?.message || firstErr?.message || '通信に失敗しました');
-                    }
-                }
+                const res = await raceGasGet({ action: 'getReports' }, 25000);
                 const notice = document.getElementById('history-sync-notice');
-                const rawReports = Array.isArray(res?.reports)
-                    ? res.reports
-                    : (Array.isArray(res?.data) ? res.data : (Array.isArray(res?.rows) ? res.rows : (Array.isArray(res) ? res : null)));
+                const rawReports = extractReportsArray(res);
 
                 if (res && res.status !== 'error' && Array.isArray(rawReports)) {
                     notice?.classList.add('hidden');
