@@ -1873,7 +1873,18 @@
 
         async function fetchGasGet(url, paramsObj = {}, timeoutMs = 15000) {
             if (!url) throw new Error('連携URLが未設定です');
-            // PCで読み込める実績があるため、まずは fetch(CORS) で取得を試行し、失敗時のみ JSONP にフォールバックする
+            const isMobileOrTouch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
+                || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+
+            if (isMobileOrTouch) {
+                try {
+                    return await fetchGasJsonp(url, paramsObj, Math.max(timeoutMs, 18000));
+                } catch (jsonpErr) {
+                    return await fetchGasViaFetch(url, paramsObj, timeoutMs);
+                }
+            }
+
+            // PC環境は fetch(CORS) を優先し、失敗時のみ JSONP にフォールバック
             try {
                 return await fetchGasViaFetch(url, paramsObj, timeoutMs);
             } catch (fetchErr) {
