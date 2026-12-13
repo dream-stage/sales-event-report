@@ -310,7 +310,7 @@
                         <button type="button" id="photo-clear-0" onclick="removePhoto(0)" class="hidden text-[11px] text-rose-600 hover:text-rose-800 font-semibold">削除</button>
                     </div>
                     <label for="photo-input-0" id="photo-dropzone-0" class="flex-1 min-h-[140px] rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white flex flex-col items-center justify-center p-3 cursor-pointer transition overflow-hidden relative group">
-                        <img id="photo-preview-0" src="" alt="店舗外観写真" class="hidden w-full h-36 object-cover rounded-lg">
+                        <img id="photo-preview-0" src="" alt="店舗外観写真" referrerpolicy="no-referrer" class="hidden w-full h-36 object-cover rounded-lg">
                         <div id="photo-placeholder-0" class="text-center space-y-1.5">
                             <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -332,7 +332,7 @@
                         <button type="button" id="photo-clear-1" onclick="removePhoto(1)" class="hidden text-[11px] text-rose-600 hover:text-rose-800 font-semibold">削除</button>
                     </div>
                     <label for="photo-input-1" id="photo-dropzone-1" class="flex-1 min-h-[140px] rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white flex flex-col items-center justify-center p-3 cursor-pointer transition overflow-hidden relative group">
-                        <img id="photo-preview-1" src="" alt="ポスター・告知物" class="hidden w-full h-36 object-cover rounded-lg">
+                        <img id="photo-preview-1" src="" alt="ポスター・告知物" referrerpolicy="no-referrer" class="hidden w-full h-36 object-cover rounded-lg">
                         <div id="photo-placeholder-1" class="text-center space-y-1.5">
                             <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -354,7 +354,7 @@
                         <button type="button" id="photo-clear-2" onclick="removePhoto(2)" class="hidden text-[11px] text-rose-600 hover:text-rose-800 font-semibold">削除</button>
                     </div>
                     <label for="photo-input-2" id="photo-dropzone-2" class="flex-1 min-h-[140px] rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white flex flex-col items-center justify-center p-3 cursor-pointer transition overflow-hidden relative group">
-                        <img id="photo-preview-2" src="" alt="販売会の写真" class="hidden w-full h-36 object-cover rounded-lg">
+                        <img id="photo-preview-2" src="" alt="販売会の写真" referrerpolicy="no-referrer" class="hidden w-full h-36 object-cover rounded-lg">
                         <div id="photo-placeholder-2" class="text-center space-y-1.5">
                             <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -750,7 +750,7 @@
     <!-- ==================== 写真拡大モーダル ==================== -->
     <div id="image-zoom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4" onclick="closeImageZoom()">
         <div class="max-w-3xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
-            <img id="zoomed-image" src="" alt="拡大写真" class="max-h-[78vh] w-auto rounded-2xl shadow-2xl border border-slate-700">
+            <img id="zoomed-image" src="" alt="拡大写真" referrerpolicy="no-referrer" class="max-h-[78vh] w-auto rounded-2xl shadow-2xl border border-slate-700">
             <button type="button" onclick="closeImageZoom()" class="px-5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold shadow">
                 閉じる
             </button>
@@ -758,7 +758,7 @@
     </div>
 
     <!-- ==================== カスタム確認ダイアログ（confirm代替） ==================== -->
-    <div id="custom-confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="custom-confirm-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4 animate-fade-in">
             <h4 id="custom-confirm-title" class="text-base font-bold text-slate-900">確認</h4>
             <p id="custom-confirm-message" class="text-xs text-slate-600 leading-relaxed"></p>
@@ -792,6 +792,7 @@
         const PRODUCT_MASTER_STORAGE_KEY = 'sales_report_product_master_v2';
         const SAVED_REPORTS_STORAGE_KEY = 'sales_report_history_v2';
         const SENT_SIGNATURES_STORAGE_KEY = 'sales_report_sent_sigs_v1';
+        const DELETED_REPORTS_STORAGE_KEY = 'sales_report_deleted_v1';
 
         const SHEET_HEADERS_18 = [
             '実施日', '企業名', '店舗名', '担当者',
@@ -1028,10 +1029,35 @@
             "      const reports = readReportsFromSheet(ss);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, reports: reports, count: reports.length }, e);",
             "    }",
+            "    if (action === 'deleteReport') {",
+            "      const deleted = deleteReportRowFromSheet(ss, e.parameter || {});",
+            "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, deleted: deleted }, e);",
+            "    }",
+            "    if (action === 'getPhoto') {",
+            "      const dataUrl = getPhotoDataUrlFromDrive(e.parameter.fileId || e.parameter.url || '');",
+            "      if (!dataUrl) return jsonResponse({ status: 'error', version: GAS_SCRIPT_VERSION, message: 'photo_not_found' }, e);",
+            "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, dataUrl: dataUrl }, e);",
+            "    }",
             "    return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION }, e);",
             "  } catch (err) {",
             "    return jsonResponse({ status: 'error', version: GAS_SCRIPT_VERSION, message: err.message }, e);",
             "  }",
+            "}",
+            "",
+            "function getPhotoDataUrlFromDrive(fileIdOrUrl) {",
+            "  const raw = String(fileIdOrUrl || '').trim();",
+            "  if (!raw) return '';",
+            "  let fileId = raw;",
+            "  const m = raw.match(/(?:\\/file\\/d\\/|\\/d\\/|[?&]id=)([a-zA-Z0-9_-]{10,})/);",
+            "  if (m && m[1]) fileId = m[1];",
+            "  const file = DriveApp.getFileById(fileId);",
+            "  try {",
+            "    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);",
+            "  } catch (e) {}",
+            "  const blob = file.getBlob();",
+            "  const mime = blob.getContentType() || 'image/jpeg';",
+            "  const b64 = Utilities.base64Encode(blob.getBytes());",
+            "  return 'data:' + mime + ';base64,' + b64;",
             "}",
             "",
             "function saveBase64PhotoToDrive(base64Data, fileName) {",
@@ -1081,6 +1107,10 @@
             "    if (action === 'deduplicateRows') {",
             "      const removedDup = removeDuplicateRowsFromSheet(ss);",
             "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, removed: removedDup });",
+            "    }",
+            "    if (action === 'deleteReport') {",
+            "      const deleted = deleteReportRowFromSheet(ss, data);",
+            "      return jsonResponse({ status: 'ok', version: GAS_SCRIPT_VERSION, deleted: deleted });",
             "    }",
             "",
             "    const cache = CacheService.getScriptCache();",
@@ -1291,7 +1321,7 @@
             "    return '';",
             "  };",
             "  const list = [];",
-            "  for (let r = dispRows.length - 1; r >= 0; r--) {",
+            "  for (let r = 0; r < dispRows.length; r++) {",
             "    const dRow = dispRows[r];",
             "    const vRow = rawRows[r];",
             "    const rawDateCell = getRaw(vRow, '実施日', 0);",
@@ -1448,6 +1478,62 @@
             "    }",
             "  }",
             "  return removed;",
+            "}",
+            "",
+            "function deleteReportRowFromSheet(ss, target) {",
+            "  const sheet = resolveReportSheet(ss);",
+            "  const lastRow = sheet.getLastRow();",
+            "  const lastCol = sheet.getLastColumn();",
+            "  if (lastRow < 2 || lastCol < 1) return 0;",
+            "  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(v) { return String(v || '').trim(); });",
+            "  const idxDate = findHeaderColIndex(headers, HEADER_ALIASES['実施日'], 0);",
+            "  const idxComp = findHeaderColIndex(headers, HEADER_ALIASES['企業名'], 0);",
+            "  const idxStore = findHeaderColIndex(headers, HEADER_ALIASES['店舗名'], 0);",
+            "  const idxStaff = findHeaderColIndex(headers, HEADER_ALIASES['担当者'], 0);",
+            "  const idxProd = findHeaderColIndex(headers, HEADER_ALIASES['販売商品'], 0);",
+            "  const idxSales = findHeaderColIndex(headers, HEADER_ALIASES['売上合計金額'], 0);",
+            "  const idxSent = findHeaderColIndex(headers, HEADER_ALIASES['送信日時'], 0);",
+            "  const targetDate = normalizeSheetDateStr(target.date || '');",
+            "  const targetComp = String(target.companyName || '').trim();",
+            "  const targetStore = String(target.storeName || '').trim();",
+            "  const targetStaff = String(target.staffName || '').trim();",
+            "  const targetProd = String(target.productNamesText || '').trim();",
+            "  const targetSent = String(target.syncedAt || '').trim();",
+            "  const targetSales = parseSheetNumber(target.totalSales);",
+            "  const reqRow = parseInt(target.sheetRow, 10);",
+            "  const vals = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();",
+            "  const matchesRow = function(row) {",
+            "    const rDate = idxDate >= 0 ? normalizeSheetDateStr(row[idxDate]) : '';",
+            "    const rComp = idxComp >= 0 ? String(row[idxComp] || '').trim() : '';",
+            "    const rStore = idxStore >= 0 ? String(row[idxStore] || '').trim() : '';",
+            "    const rStaff = idxStaff >= 0 ? String(row[idxStaff] || '').trim() : '';",
+            "    const rProd = idxProd >= 0 ? String(row[idxProd] || '').trim().replace(/\\r?\\n/g, ',') : '';",
+            "    const rSent = idxSent >= 0 ? String(row[idxSent] || '').trim() : '';",
+            "    const rSales = idxSales >= 0 ? parseSheetNumber(row[idxSales]) : 0;",
+            "    const sameBase = rDate === targetDate && rComp === targetComp && rStore === targetStore && (!targetStaff || rStaff === targetStaff);",
+            "    if (!sameBase) return false;",
+            "    if (targetSent && rSent === targetSent) return true;",
+            "    if (targetProd && rProd === targetProd && rSales === targetSales) return true;",
+            "    if (!targetSent && rSales === targetSales) return true;",
+            "    return false;",
+            "  };",
+            "  if (reqRow >= 2 && reqRow <= lastRow) {",
+            "    const candidate = vals[reqRow - 2];",
+            "    if (candidate && matchesRow(candidate)) {",
+            "      sheet.deleteRow(reqRow);",
+            "      SpreadsheetApp.flush();",
+            "      return 1;",
+            "    }",
+            "  }",
+            "  let deleted = 0;",
+            "  for (let r = vals.length - 1; r >= 0; r--) {",
+            "    if (matchesRow(vals[r])) {",
+            "      sheet.deleteRow(r + 2);",
+            "      deleted++;",
+            "    }",
+            "  }",
+            "  if (deleted > 0) SpreadsheetApp.flush();",
+            "  return deleted;",
             "}"
         ].join('\n');
 
@@ -1466,6 +1552,8 @@
         let isSubmittingReport = false;
         let confirmCallbackFn = null;
         let nextRowUid = 1;
+        const drivePhotoDataCache = new Map();
+        const drivePhotoPendingMap = new Map();
 
         // ==================== ユーティリティ ====================
         function sanitizeLabelText(val) {
@@ -1578,99 +1666,112 @@
             return Number.isFinite(num) ? num : 0;
         }
 
-        function normalizeClientReportItem(raw) {
-            if (!raw || typeof raw !== 'object') return null;
-            const rawProducts = Array.isArray(raw.products)
-                ? raw.products
-                : (typeof raw.products === 'string' && raw.products.trim()
-                    ? raw.products.split(/\r?\n|,|、/).map(name => ({ name: name.trim(), price: 0, prepared: 0, sold: 0 }))
-                    : []);
-
-            const products = rawProducts
-                .map(p => {
-                    if (typeof p === 'string') {
-                        const name = sanitizeLabelText(p);
-                        return name ? { name, price: 0, prepared: 0, sold: 0, subtotal: 0 } : null;
-                    }
-                    const name = sanitizeLabelText(p?.name || p?.productName || '');
-                    const price = parseClientNumber(p?.price);
-                    const prepared = parseClientNumber(p?.prepared);
-                    const sold = parseClientNumber(p?.sold);
-                    if (!name && price === 0 && prepared === 0 && sold === 0) return null;
-                    return {
-                        name: name || '商品',
-                        price,
-                        prepared,
-                        sold,
-                        subtotal: parseClientNumber(p?.subtotal) || (price * sold)
-                    };
-                })
-                .filter(Boolean);
-
-            const calcSales = products.reduce((sum, p) => sum + (p.price * p.sold), 0);
-            const totalSales = parseClientNumber(raw.totalSales) || calcSales;
-            const totalPrepared = parseClientNumber(raw.totalPrepared) || products.reduce((sum, p) => sum + p.prepared, 0);
-            const totalSold = parseClientNumber(raw.totalSold) || products.reduce((sum, p) => sum + p.sold, 0);
-            const sheetSynced = Boolean(raw.sheetSynced || raw.syncedAt || raw.sheetRow);
-
-            const date = normalizeClientDateStr(raw.date);
-            const companyName = sanitizeLabelText(raw.companyName);
-            const storeName = sanitizeLabelText(raw.storeName);
-            const staffName = sanitizeLabelText(raw.staffName);
-            const notes = String(raw.notes || '').trim();
-
-            if (!date && !companyName && !storeName && !staffName && products.length === 0 && !notes) {
-                return null;
+        function extractGoogleDriveFileId(rawUrl) {
+            const s = String(rawUrl || '').trim();
+            if (!s) return '';
+            const patterns = [
+                /\/file\/d\/([a-zA-Z0-9_-]{10,})/,
+                /\/d\/([a-zA-Z0-9_-]{10,})/,
+                /[?&]id=([a-zA-Z0-9_-]{10,})/,
+                /\/thumbnail\?id=([a-zA-Z0-9_-]{10,})/
+            ];
+            for (let i = 0; i < patterns.length; i++) {
+                const m = s.match(patterns[i]);
+                if (m && m[1]) return m[1];
             }
-
-            return {
-                ...raw,
-                id: String(raw.id || `rep_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
-                date,
-                companyName,
-                storeName,
-                staffName,
-                entryTime: String(raw.entryTime || '').trim(),
-                startTime: String(raw.startTime || '').trim(),
-                endTime: String(raw.endTime || '').trim(),
-                exitTime: String(raw.exitTime || '').trim(),
-                products,
-                totalPrepared,
-                totalSold,
-                totalSales,
-                photos: Array.isArray(raw.photos) ? raw.photos : ['', '', ''],
-                photoUrls: Array.isArray(raw.photoUrls) ? raw.photoUrls : ['', '', ''],
-                notes,
-                sheetSynced,
-                isDraft: sheetSynced ? false : Boolean(raw.isDraft)
-            };
+            return '';
         }
 
-        function buildReportSignature(rep) {
-            const pNames = Array.isArray(rep?.products)
-                ? rep.products.map(p => `${String(p.name || '').trim()}:${parseClientNumber(p.sold)}`).join(',')
-                : String(rep?.productNamesText || '').trim();
-            return [
-                normalizeClientDateStr(rep?.date),
-                String(rep?.companyName || '').trim(),
-                String(rep?.storeName || '').trim(),
-                String(rep?.staffName || '').trim(),
-                String(rep?.entryTime || '').trim(),
-                pNames,
-                String(parseClientNumber(rep?.totalSales))
-            ].join('||');
+        function resolveDisplayablePhotoSrc(photoData, photoUrl) {
+            const localData = String(photoData || '').trim();
+            if (/^data:image\//i.test(localData) || /^blob:/i.test(localData)) {
+                return localData;
+            }
+            const rawUrl = String(photoUrl || (localData && /^https?:\/\//i.test(localData) ? localData : '')).trim();
+            if (!rawUrl) return '';
+            const fileId = extractGoogleDriveFileId(rawUrl);
+            if (fileId) {
+                if (drivePhotoDataCache.has(fileId)) {
+                    return drivePhotoDataCache.get(fileId);
+                }
+                return `https://lh3.googleusercontent.com/d/${fileId}=w800`;
+            }
+            return rawUrl;
         }
 
-        function hasRecentlySentSignature(sig, windowMs = 10 * 60 * 1000) {
-            if (!sig) return false;
+        function showPhotoFallbackLink(imgEl, rawUrl) {
+            if (!imgEl) return;
+            imgEl.setAttribute('data-fallback-step', '9');
+            imgEl.classList.add('hidden');
+            if (rawUrl && imgEl.parentElement && !imgEl.parentElement.querySelector('.photo-fallback-link')) {
+                const link = document.createElement('a');
+                link.href = rawUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.className = 'photo-fallback-link w-full h-16 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-[11px] font-semibold flex items-center justify-center text-center px-1 underline';
+                link.textContent = `${imgEl.alt || '写真'}を開く`;
+                imgEl.parentElement.insertBefore(link, imgEl);
+            }
+        }
+
+        async function loadDrivePhotoViaGas(fileId, imgEl, rawUrl) {
+            const targetGasUrl = String(gasWebAppUrl || DEFAULT_GAS_URL || '').trim();
+            if (!fileId || !targetGasUrl) {
+                showPhotoFallbackLink(imgEl, rawUrl);
+                return;
+            }
+            if (drivePhotoDataCache.has(fileId)) {
+                imgEl.src = drivePhotoDataCache.get(fileId);
+                imgEl.classList.remove('hidden');
+                return;
+            }
             try {
-                const raw = safeGetStorage(SENT_SIGNATURES_STORAGE_KEY);
-                const map = raw ? JSON.parse(raw) : {};
-                const ts = Number(map[sig] || 0);
-                return ts > 0 && (Date.now() - ts) < windowMs;
+                let promise = drivePhotoPendingMap.get(fileId);
+                if (!promise) {
+                    promise = fetchGasGet(targetGasUrl, { action: 'getPhoto', fileId }, 20000)
+                        .then(res => {
+                            if (res && res.status === 'ok' && typeof res.dataUrl === 'string' && res.dataUrl.startsWith('data:image/')) {
+                                drivePhotoDataCache.set(fileId, res.dataUrl);
+                                return res.dataUrl;
+                            }
+                            throw new Error('no_photo_data');
+                        })
+                        .finally(() => {
+                            drivePhotoPendingMap.delete(fileId);
+                        });
+                    drivePhotoPendingMap.set(fileId, promise);
+                }
+                const dataUrl = await promise;
+                if (imgEl) {
+                    imgEl.src = dataUrl;
+                    imgEl.classList.remove('hidden');
+                }
             } catch (e) {
-                return false;
+                showPhotoFallbackLink(imgEl, rawUrl);
             }
+        }
+
+        function handlePhotoImgFallback(imgEl, fallbackUrl) {
+            if (!imgEl) return;
+            const step = Number(imgEl.getAttribute('data-fallback-step') || '0');
+            const rawUrl = String(imgEl.getAttribute('data-raw-url') || fallbackUrl || '').trim();
+            const fileId = extractGoogleDriveFileId(rawUrl);
+            if (step === 0 && fileId) {
+                imgEl.setAttribute('data-fallback-step', '1');
+                imgEl.src = `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`;
+                return;
+            }
+            if (step === 1 && fileId) {
+                imgEl.setAttribute('data-fallback-step', '2');
+                imgEl.src = `https://drive.google.com/uc?export=view&id=${fileId}`;
+                return;
+            }
+            if (step === 2 && fileId) {
+                imgEl.setAttribute('data-fallback-step', '3');
+                loadDrivePhotoViaGas(fileId, imgEl, rawUrl);
+                return;
+            }
+            showPhotoFallbackLink(imgEl, rawUrl);
         }
 
         function markSignatureSent(sig) {
@@ -1687,12 +1788,142 @@
             } catch (e) {}
         }
 
+        function buildReportSignature(rep) {
+            if (!rep || typeof rep !== 'object') return '';
+            const d = normalizeClientDateStr(rep.date || '');
+            const c = sanitizeLabelText(rep.companyName || '');
+            const s = sanitizeLabelText(rep.storeName || '');
+            const st = sanitizeLabelText(rep.staffName || '');
+            const entry = String(rep.entryTime || '').trim();
+            const prods = Array.isArray(rep.products)
+                ? rep.products.map(p => `${sanitizeLabelText(p?.name || '')}:${parseClientNumber(p?.sold)}`).join(',')
+                : '';
+            const sales = parseClientNumber(rep.totalSales);
+            return [d, c, s, st, entry, prods, sales].join('|');
+        }
+
+        function hasRecentlySentSignature(sig) {
+            if (!sig) return false;
+            try {
+                const raw = safeGetStorage(SENT_SIGNATURES_STORAGE_KEY);
+                const map = raw ? JSON.parse(raw) : {};
+                const sentAt = Number(map[sig] || 0);
+                return sentAt > 0 && (Date.now() - sentAt) < 60 * 1000;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function normalizeClientReportItem(rawItem) {
+            if (!rawItem || typeof rawItem !== 'object') return null;
+            const rawProducts = Array.isArray(rawItem.products) ? rawItem.products : [];
+            const products = rawProducts
+                .map(p => {
+                    if (!p || typeof p !== 'object') return null;
+                    const name = sanitizeLabelText(p.name || p.productName || '');
+                    const price = parseClientNumber(p.price);
+                    const prepared = parseClientNumber(p.prepared);
+                    const sold = parseClientNumber(p.sold);
+                    if (!name && price === 0 && prepared === 0 && sold === 0) return null;
+                    return {
+                        name: name || '商品',
+                        price,
+                        prepared,
+                        sold,
+                        subtotal: parseClientNumber(p.subtotal) || (price * sold)
+                    };
+                })
+                .filter(Boolean);
+
+            const calcPrepared = products.reduce((sum, p) => sum + p.prepared, 0);
+            const calcSold = products.reduce((sum, p) => sum + p.sold, 0);
+            const calcSales = products.reduce((sum, p) => sum + (p.price * p.sold), 0);
+
+            const photos = Array.isArray(rawItem.photos)
+                ? [rawItem.photos[0] || '', rawItem.photos[1] || '', rawItem.photos[2] || ''].map(v => String(v || '').trim())
+                : ['', '', ''];
+            const photoUrls = Array.isArray(rawItem.photoUrls)
+                ? [rawItem.photoUrls[0] || '', rawItem.photoUrls[1] || '', rawItem.photoUrls[2] || ''].map(v => String(v || '').trim())
+                : ['', '', ''];
+
+            const date = normalizeClientDateStr(rawItem.date || '');
+            const companyName = sanitizeLabelText(rawItem.companyName || '');
+            const storeName = sanitizeLabelText(rawItem.storeName || '');
+            const staffName = sanitizeLabelText(rawItem.staffName || '');
+            const syncedAt = String(rawItem.syncedAt || '').trim();
+            const updatedAt = String(rawItem.updatedAt || '').trim();
+            const sheetRow = Number(rawItem.sheetRow || 0) || 0;
+            const fallbackId = `rep_${sheetRow || 'local'}_${date}_${companyName}_${storeName}_${syncedAt || updatedAt || Math.random().toString(36).slice(2, 8)}`;
+
+            return {
+                id: String(rawItem.id || fallbackId),
+                sheetRow,
+                date,
+                companyName,
+                storeName,
+                staffName,
+                entryTime: String(rawItem.entryTime || '').trim(),
+                startTime: String(rawItem.startTime || '').trim(),
+                endTime: String(rawItem.endTime || '').trim(),
+                exitTime: String(rawItem.exitTime || '').trim(),
+                products,
+                totalPrepared: parseClientNumber(rawItem.totalPrepared) || calcPrepared,
+                totalSold: parseClientNumber(rawItem.totalSold) || calcSold,
+                totalSales: parseClientNumber(rawItem.totalSales) || calcSales,
+                photos,
+                photoUrls,
+                notes: String(rawItem.notes || '').trim(),
+                sheetSynced: Boolean(rawItem.sheetSynced),
+                isDraft: Boolean(rawItem.isDraft) && !rawItem.sheetSynced,
+                syncedAt,
+                updatedAt
+            };
+        }
+
+        function getDeletedReportKeys() {
+            try {
+                const raw = safeGetStorage(DELETED_REPORTS_STORAGE_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr.map(String) : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function buildDeletedReportKey(rep) {
+            if (!rep || typeof rep !== 'object') return '';
+            const sig = buildReportSignature(rep);
+            const sent = String(rep.syncedAt || '').trim();
+            return sig ? `${sig}__${sent}` : String(rep.id || '');
+        }
+
+        function markReportAsDeleted(rep) {
+            if (!rep) return;
+            try {
+                const keys = getDeletedReportKeys();
+                const delKey = buildDeletedReportKey(rep);
+                if (delKey) keys.add(delKey);
+                if (rep.id) keys.add(String(rep.id));
+                const trimmed = Array.from(keys).slice(-300);
+                safeSetStorage(DELETED_REPORTS_STORAGE_KEY, JSON.stringify(trimmed));
+            } catch (e) {}
+        }
+
+        function isReportDeleted(rep) {
+            if (!rep) return false;
+            const keys = getDeletedReportKeys();
+            if (keys.size === 0) return false;
+            const delKey = buildDeletedReportKey(rep);
+            return (delKey && keys.has(delKey)) || (rep.id && keys.has(String(rep.id)));
+        }
+
         function deduplicateClientReports(list) {
             const seen = new Set();
             const result = [];
             (Array.isArray(list) ? list : []).forEach(rawItem => {
                 const r = normalizeClientReportItem(rawItem);
                 if (!r) return;
+                if (isReportDeleted(r)) return;
                 if (!r.sheetSynced) {
                     result.push(r);
                     return;
@@ -1704,137 +1935,26 @@
                 if (uniqueSig) seen.add(uniqueSig);
                 result.push(r);
             });
-            return result;
+            return sortClientReportsAsc(result);
         }
 
-        function openCustomConfirm(title, message, onConfirm, okLabel = '実行する') {
-            confirmCallbackFn = typeof onConfirm === 'function' ? onConfirm : null;
-            const titleEl = document.getElementById('custom-confirm-title');
-            const msgEl = document.getElementById('custom-confirm-message');
-            const okBtn = document.getElementById('custom-confirm-ok-btn');
-            const modal = document.getElementById('custom-confirm-modal');
+        function sortClientReportsAsc(list) {
+            return (Array.isArray(list) ? [...list] : []).sort((a, b) => {
+                const dateA = normalizeClientDateStr(a?.date || '');
+                const dateB = normalizeClientDateStr(b?.date || '');
+                if (dateA && !dateB) return -1;
+                if (!dateA && dateB) return 1;
+                if (dateA !== dateB) return dateA.localeCompare(dateB);
 
-            if (titleEl) titleEl.textContent = title || '確認';
-            if (msgEl) msgEl.textContent = message || '';
-            if (okBtn) {
-                okBtn.textContent = okLabel;
-                okBtn.onclick = () => {
-                    const fn = confirmCallbackFn;
-                    closeCustomConfirm();
-                    if (fn) fn();
-                };
-            }
-            modal?.classList.remove('hidden');
-        }
+                const timeA = String(a?.entryTime || a?.startTime || '').trim();
+                const timeB = String(b?.entryTime || b?.startTime || '').trim();
+                if (timeA !== timeB) return timeA.localeCompare(timeB);
 
-        function closeCustomConfirm() {
-            confirmCallbackFn = null;
-            document.getElementById('custom-confirm-modal')?.classList.add('hidden');
-        }
+                const syncA = String(a?.syncedAt || a?.updatedAt || '').trim();
+                const syncB = String(b?.syncedAt || b?.updatedAt || '').trim();
+                if (syncA !== syncB) return syncA.localeCompare(syncB);
 
-        function copyTextSafe(text, successMessage = 'コピーしました') {
-            const textarea = document.createElement('textarea');
-            textarea.value = String(text ?? '');
-            textarea.style.position = 'fixed';
-            textarea.style.top = '-9999px';
-            textarea.style.left = '-9999px';
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMessage, 'success');
-            } catch (e) {
-                showToast('コピーに失敗しました', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function closeAllModals() {
-            const modalIds = [
-                'multi-product-modal',
-                'product-master-modal',
-                'store-master-modal',
-                'preview-modal',
-                'history-modal',
-                'sheet-config-modal',
-                'image-zoom-modal',
-                'custom-confirm-modal'
-            ];
-            modalIds.forEach(id => document.getElementById(id)?.classList.add('hidden'));
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-
-            const styles = {
-                success: 'bg-emerald-600 text-white border-emerald-700',
-                error: 'bg-rose-600 text-white border-rose-700',
-                warning: 'bg-amber-500 text-white border-amber-600',
-                info: 'bg-slate-800 text-white border-slate-900'
-            };
-
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-bold leading-relaxed animate-fade-in ${styles[type] || styles.info}`;
-            toast.textContent = String(message || '');
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.25s ease';
-                setTimeout(() => {
-                    if (toast.parentNode) toast.parentNode.removeChild(toast);
-                }, 260);
-            }, 3400);
-        }
-
-        // ==================== GAS通信ヘルパー（GET / JSONP / POST） ====================
-        function fetchGasJsonp(url, paramsObj, timeoutMs = 15000) {
-            return new Promise((resolve, reject) => {
-                const cbName = '__gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
-                const script = document.createElement('script');
-                script.setAttribute('data-gas-jsonp', '1');
-                script.async = true;
-                script.defer = true;
-                script.referrerPolicy = 'no-referrer';
-                let timer = null;
-                let settled = false;
-
-                const cleanup = () => {
-                    if (timer) clearTimeout(timer);
-                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                };
-
-                window[cbName] = (data) => {
-                    if (settled) return;
-                    settled = true;
-                    cleanup();
-                    resolve(data);
-                };
-
-                script.onerror = () => {
-                    if (settled) return;
-                    settled = true;
-                    cleanup();
-                    reject(new Error('JSONP通信に失敗しました'));
-                };
-
-                const sep = url.includes('?') ? '&' : '?';
-                const query = Object.entries({ ...(paramsObj || {}), callback: cbName, _t: Date.now() })
-                    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v ?? ''))}`)
-                    .join('&');
-
-                script.src = `${url}${sep}${query}`;
-                timer = setTimeout(() => {
-                    if (settled) return;
-                    settled = true;
-                    cleanup();
-                    reject(new Error('通信がタイムアウトしました'));
-                }, timeoutMs);
-
-                (document.body || document.head || document.documentElement).appendChild(script);
+                return Number(a?.sheetRow || 0) - Number(b?.sheetRow || 0);
             });
         }
 
@@ -1858,18 +1978,168 @@
             throw new Error('JSON形式ではありません');
         }
 
-        async function fetchGasViaFetch(url, paramsObj = {}, timeoutMs = 14000) {
+        function fetchGasJsonp(url, paramsObj = {}, timeoutMs = 15000) {
+            return new Promise((resolve, reject) => {
+                const baseUrl = String(url || DEFAULT_GAS_URL || '').trim();
+                if (!baseUrl) {
+                    reject(new Error('連携URLが未設定です'));
+                    return;
+                }
+                const cbName = `__gasCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+                const sep = baseUrl.includes('?') ? '&' : '?';
+                const query = Object.entries({
+                    ...(paramsObj || {}),
+                    callback: cbName,
+                    _t: Date.now(),
+                    _r: Math.random().toString(36).slice(2, 8)
+                })
+                    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v ?? ''))}`)
+                    .join('&');
+
+                const script = document.createElement('script');
+                let finished = false;
+                const cleanup = () => {
+                    if (timer) clearTimeout(timer);
+                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                };
+
+                const timer = setTimeout(() => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    reject(new Error('JSONP通信がタイムアウトしました'));
+                }, timeoutMs);
+
+                window[cbName] = (payload) => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    resolve(payload);
+                };
+
+                script.onerror = () => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    reject(new Error('JSONPスクリプトの読み込みに失敗しました'));
+                };
+
+                script.src = `${baseUrl}${sep}${query}`;
+                (document.head || document.body || document.documentElement).appendChild(script);
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                warning: 'bg-amber-600 text-white border-amber-700',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-slate-800 text-white border-slate-900'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs font-semibold leading-relaxed animate-fade-in ${colors[type] || colors.info}`;
+            toast.textContent = String(message || '');
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3400);
+        }
+
+        function closeAllModals() {
+            const modalIds = [
+                'multi-product-modal',
+                'product-master-modal',
+                'store-master-modal',
+                'preview-modal',
+                'history-modal',
+                'sheet-config-modal',
+                'image-zoom-modal',
+                'custom-confirm-modal'
+            ];
+            modalIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('hidden');
+                    el.style.display = '';
+                }
+            });
+            confirmCallbackFn = null;
+        }
+
+        function openCustomConfirm(title, message, onConfirm, okLabel = '実行する') {
+            const modal = document.getElementById('custom-confirm-modal');
+            const titleEl = document.getElementById('custom-confirm-title');
+            const msgEl = document.getElementById('custom-confirm-message');
+            const okBtn = document.getElementById('custom-confirm-ok-btn');
+            if (!modal) return;
+            if (titleEl) titleEl.textContent = title || '確認';
+            if (msgEl) msgEl.textContent = message || '';
+            confirmCallbackFn = typeof onConfirm === 'function' ? onConfirm : null;
+            if (okBtn) {
+                okBtn.textContent = okLabel;
+                okBtn.onclick = async () => {
+                    const cb = confirmCallbackFn;
+                    closeCustomConfirm();
+                    if (cb) await cb();
+                };
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeCustomConfirm() {
+            const modal = document.getElementById('custom-confirm-modal');
+            if (modal) modal.classList.add('hidden');
+            confirmCallbackFn = null;
+        }
+
+        function copyTextSafe(text, successMessage = 'コピーしました') {
+            const str = String(text ?? '');
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = str;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '-9999px';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, str.length);
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (ok) {
+                    showToast(successMessage, 'success');
+                    return;
+                }
+            } catch (e) {}
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(str)
+                    .then(() => showToast(successMessage, 'success'))
+                    .catch(() => showToast('コピーに失敗しました', 'error'));
+            } else {
+                showToast('コピーに失敗しました', 'error');
+            }
+        }
+
+        async function fetchGasViaFetch(url, paramsObj = {}, timeoutMs = 15000) {
             const baseUrl = String(url || DEFAULT_GAS_URL || '').trim();
             if (!baseUrl) throw new Error('連携URLが未設定です');
             const sep = baseUrl.includes('?') ? '&' : '?';
-            const query = Object.entries({ ...(paramsObj || {}), _t: Date.now(), _r: Math.random().toString(36).slice(2, 8) })
+            const query = Object.entries({
+                ...(paramsObj || {}),
+                _t: Date.now(),
+                _r: Math.random().toString(36).slice(2, 8)
+            })
                 .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v ?? ''))}`)
                 .join('&');
-            const targetUrl = `${baseUrl}${sep}${query}`;
             const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
             const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
             try {
-                const fetchOptions = {
+                const options = {
                     method: 'GET',
                     mode: 'cors',
                     credentials: 'omit',
@@ -1877,10 +2147,10 @@
                     referrerPolicy: 'no-referrer',
                     cache: 'no-store'
                 };
-                if (controller) fetchOptions.signal = controller.signal;
-                const res = await fetch(targetUrl, fetchOptions);
-                if (!res.ok && res.status !== 0) {
-                    throw new Error(`HTTP ${res.status}`);
+                if (controller) options.signal = controller.signal;
+                const res = await fetch(`${baseUrl}${sep}${query}`, options);
+                if (!res || (!res.ok && res.status !== 0)) {
+                    throw new Error(`HTTP ${res ? res.status : 'Error'}`);
                 }
                 const text = await res.text();
                 return parseGasPayloadText(text);
@@ -2013,7 +2283,7 @@
 
         function renderHistoryModalList() {
             const container = document.getElementById('history-list-container');
-            const list = Array.isArray(savedReports) ? savedReports : [];
+            const list = sortClientReportsAsc(Array.isArray(savedReports) ? savedReports : []);
             updateHistoryBadges();
             if (!container) return;
 
@@ -2044,6 +2314,16 @@
                     ? r.products.map(p => `${escapeHtml(p?.name || '商品')}（${Number(p?.sold || 0)}個）`).join('、')
                     : '';
 
+                const photoThumbs = [0, 1, 2]
+                    .map(i => {
+                        const rawUrl = String((Array.isArray(r?.photoUrls) && r.photoUrls[i]) || (Array.isArray(r?.photos) && r.photos[i]) || '').trim();
+                        const src = resolveDisplayablePhotoSrc(Array.isArray(r?.photos) ? r.photos[i] : '', Array.isArray(r?.photoUrls) ? r.photoUrls[i] : '');
+                        return src
+                            ? `<img src="${escapeHtml(src)}" referrerpolicy="no-referrer" data-raw-url="${escapeHtml(rawUrl)}" onerror="handlePhotoImgFallback(this, '${escapeHtml(rawUrl)}')" alt="写真${i + 1}" class="w-full h-16 object-cover rounded-lg border border-slate-200 bg-slate-100">`
+                            : '';
+                    })
+                    .filter(Boolean);
+
                 return `
                     <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
                         <div class="flex items-start justify-between gap-2">
@@ -2054,6 +2334,7 @@
                             ${statusBadge}
                         </div>
                         ${prodSummary ? `<p class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-xl">${prodSummary}</p>` : ''}
+                        ${photoThumbs.length > 0 ? `<div class="grid grid-cols-3 gap-2">${photoThumbs.join('')}</div>` : ''}
                         <div class="flex items-center justify-between pt-1">
                             <span class="text-xs font-bold text-indigo-700">売上合計: ¥${sales}</span>
                             <div class="flex items-center gap-2">
@@ -2072,10 +2353,16 @@
 
         function deleteSavedReport(reportId) {
             const targetId = String(reportId || '');
+            const targetReport = (Array.isArray(savedReports) ? savedReports : []).find(r => String(r?.id || '') === targetId);
+            if (!targetReport) {
+                showToast('削除対象の履歴が見つかりませんでした', 'warning');
+                return;
+            }
             openCustomConfirm(
                 '履歴の削除',
-                'この履歴データを端末の一覧から削除しますか？',
-                () => {
+                'この履歴データを削除しますか？（スプレッドシート連携済みの場合はシートからも削除を試みます）',
+                async () => {
+                    markReportAsDeleted(targetReport);
                     savedReports = (Array.isArray(savedReports) ? savedReports : []).filter(r => String(r?.id || '') !== targetId);
                     if (editingReportId === targetId) {
                         editingReportId = null;
@@ -2083,6 +2370,40 @@
                     }
                     persistSavedReports();
                     renderHistoryModalList();
+
+                    if (targetReport.sheetSynced && gasWebAppUrl) {
+                        try {
+                            const prodText = Array.isArray(targetReport.products)
+                                ? targetReport.products.map(p => String(p?.name || '').trim()).filter(Boolean).join(',')
+                                : '';
+                            const delRes = await fetchGasGet(gasWebAppUrl, {
+                                action: 'deleteReport',
+                                id: targetReport.id || '',
+                                sheetRow: targetReport.sheetRow || '',
+                                date: targetReport.date || '',
+                                companyName: targetReport.companyName || '',
+                                storeName: targetReport.storeName || '',
+                                staffName: targetReport.staffName || '',
+                                productNamesText: prodText,
+                                totalSales: Number(targetReport.totalSales || 0),
+                                syncedAt: targetReport.syncedAt || ''
+                            }, 15000);
+                            if (typeof delRes?.deleted === 'number') {
+                                showToast(
+                                    delRes.deleted > 0
+                                        ? `履歴を削除しました（シートからも${delRes.deleted}行削除）`
+                                        : 'アプリ履歴を削除しました（シート側に該当行はありませんでした）',
+                                    'success'
+                                );
+                                return;
+                            }
+                            showToast('アプリ履歴を削除しました（シート側も削除するにはGASの新バージョン再デプロイが必要です）', 'warning');
+                            return;
+                        } catch (e) {
+                            showToast('アプリ履歴を削除しました（シート通信エラー）', 'warning');
+                            return;
+                        }
+                    }
                     showToast('履歴を削除しました', 'info');
                 },
                 '削除する'
@@ -2137,8 +2458,12 @@
                         }
                     };
 
-                    fetchGasViaFetch(effectiveGasUrl, paramsObj, timeoutMs - 1000).then(onSuccess, onFailure);
-                    fetchGasJsonp(effectiveGasUrl, paramsObj, timeoutMs - 1000).then(onSuccess, onFailure);
+                    Promise.resolve()
+                        .then(() => fetchGasViaFetch(effectiveGasUrl, paramsObj, timeoutMs - 1000))
+                        .then(onSuccess, onFailure);
+                    Promise.resolve()
+                        .then(() => fetchGasJsonp(effectiveGasUrl, paramsObj, timeoutMs - 1000))
+                        .then(onSuccess, onFailure);
                 });
             };
 
@@ -3172,10 +3497,14 @@
             const placeholder = document.getElementById(`photo-placeholder-${index}`);
             const clearBtn = document.getElementById(`photo-clear-${index}`);
             const zoomBtn = document.getElementById(`photo-zoom-${index}`);
-            const src = photosData[index] || photoRemoteUrls[index] || '';
+            const rawUrl = String(photoRemoteUrls[index] || photosData[index] || '').trim();
+            const src = resolveDisplayablePhotoSrc(photosData[index], photoRemoteUrls[index]);
 
             if (src) {
                 if (preview) {
+                    preview.setAttribute('data-raw-url', rawUrl);
+                    preview.setAttribute('data-fallback-step', '0');
+                    preview.onerror = () => handlePhotoImgFallback(preview, rawUrl);
                     preview.src = src;
                     preview.classList.remove('hidden');
                 }
@@ -3194,10 +3523,16 @@
         }
 
         function openImageZoom(index) {
-            const src = photosData[index] || photoRemoteUrls[index] || '';
+            const rawUrl = String(photoRemoteUrls[index] || photosData[index] || '').trim();
+            const src = resolveDisplayablePhotoSrc(photosData[index], photoRemoteUrls[index]);
             if (!src) return;
             const zoomImg = document.getElementById('zoomed-image');
-            if (zoomImg) zoomImg.src = src;
+            if (zoomImg) {
+                zoomImg.setAttribute('data-raw-url', rawUrl);
+                zoomImg.setAttribute('data-fallback-step', '0');
+                zoomImg.onerror = () => handlePhotoImgFallback(zoomImg, rawUrl);
+                zoomImg.src = src;
+            }
             document.getElementById('image-zoom-modal')?.classList.remove('hidden');
         }
 
@@ -3434,9 +3769,10 @@
                 `).join('');
 
                 const photoThumbsHtml = [0, 1, 2].map(i => {
-                    const src = data.photos[i] || data.photoUrls[i] || '';
+                    const rawUrl = String(data.photoUrls[i] || data.photos[i] || '').trim();
+                    const src = resolveDisplayablePhotoSrc(data.photos[i], data.photoUrls[i]);
                     return src
-                        ? `<img src="${src}" alt="写真${i + 1}" class="w-full h-28 object-cover rounded-xl border border-slate-200">`
+                        ? `<img src="${escapeHtml(src)}" referrerpolicy="no-referrer" data-raw-url="${escapeHtml(rawUrl)}" onerror="handlePhotoImgFallback(this, '${escapeHtml(rawUrl)}')" alt="写真${i + 1}" class="w-full h-28 object-cover rounded-xl border border-slate-200 bg-slate-100">`
                         : `<div class="w-full h-28 rounded-xl border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">写真${i + 1}なし</div>`;
                 }).join('');
 
