@@ -118,15 +118,20 @@
     <!-- ==================== メインコンテンツ ==================== -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 space-y-5">
 
-        <!-- 一時保存データの編集モード表示バナー -->
+        <!-- 一時保存・履歴読込データの編集モード表示バナー -->
         <div id="editing-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
                 <span class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">編集中</span>
                 <p id="editing-banner-text" class="text-xs font-bold text-indigo-900">一時保存した報告書を編集中</p>
             </div>
-            <button type="button" onclick="cancelEditMode()" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">
-                新規作成に戻る
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="returnToHistoryFromEdit()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shadow-sm">
+                    ← 履歴に戻る
+                </button>
+                <button type="button" onclick="cancelEditMode()" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">
+                    新規作成に戻る
+                </button>
+            </div>
         </div>
 
         <!-- 未送信キュー通知バナー -->
@@ -385,6 +390,9 @@
 
         <!-- ==================== アクションボタン ==================== -->
         <div class="pb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
+            <button type="button" id="edit-bottom-back-btn" onclick="returnToHistoryFromEdit()" class="hidden px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition">
+                ← 履歴に戻る
+            </button>
             <button type="button" onclick="confirmResetForm()" class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
                 入力内容をクリア
             </button>
@@ -438,137 +446,37 @@
                         <div id="multi-other-inputs-list" class="space-y-2">
                             <input type="text" placeholder="商品名を入力" oninput="updateMultiSelectCount()" class="multi-other-name-input w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
-                        <button type="button" onclick="addMultiOtherInputField()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-                            <span>＋ 別の直接入力欄を追加</span>
-                        </button>
+                        <button type="button" onclick="addMultiOtherInputField()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold">+ 別の商品名を追加</button>
                     </div>
                 </div>
             </div>
 
-            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-                <button type="button" onclick="closeMultiProductModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
-                    キャンセル
-                </button>
-                <button type="button" onclick="confirmMultiProductSelection()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-                    選択した商品を追加
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== 販売商品リスト編集モーダル ==================== -->
-    <div id="product-master-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">販売商品リスト編集</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">よく使う商品名を登録してプルダウンや複数選択に反映します</p>
-                </div>
-                <button type="button" onclick="closeProductMasterModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="goToTopPage()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                     </svg>
+                    <span>トップページに戻る</span>
                 </button>
-            </div>
-
-            <div class="p-5 overflow-y-auto flex-1 space-y-4">
-                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
-                    <label for="new-product-name" class="block text-xs font-bold text-slate-700">新しい商品を追加</label>
-                    <div class="flex gap-2">
-                        <input type="text" id="new-product-name" placeholder="商品名を入力（例：お菓子詰め合わせ）" onkeydown="if(event.key==='Enter'){event.preventDefault();addProductMasterItem();}" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <button type="button" onclick="addProductMasterItem()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition">
-                            追加
-                        </button>
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-slate-700">登録済みの商品一覧</span>
-                            <span id="product-master-save-status" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">端末保存有効</span>
-                        </div>
-                        <button type="button" onclick="confirmClearProductMaster()" class="text-[11px] text-slate-500 hover:text-rose-600 underline">
-                            初期リストに戻す
-                        </button>
-                    </div>
-                    <p id="product-master-sync-hint" class="text-[11px] text-slate-500 leading-relaxed">
-                        登録した商品は端末とスプレッドシート「商品マスタ」に自動保存されます。
-                    </p>
-                    <div id="product-master-list" class="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white overflow-hidden"></div>
-                </div>
-            </div>
-
-            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="fetchProductMasterFromSheet(false)" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
-                        シートから読込
+                <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
+                    <button type="button" onclick="closeMultiProductModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                        キャンセル
                     </button>
-                    <button type="button" onclick="syncProductMasterToSheet(false)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
-                        シートへ保存
+                    <button type="button" onclick="confirmMultiProductSelection()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                        選択した商品を追加
                     </button>
                 </div>
-                <button type="button" onclick="closeProductMasterModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
-                    完了して反映
-                </button>
             </div>
         </div>
     </div>
 
-    <!-- ==================== 企業名・店舗名マスタ編集モーダル ==================== -->
-    <div id="store-master-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">企業名・店舗名マスタ編集</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">企業ごとの店舗名を管理します</p>
-                </div>
-                <button type="button" onclick="closeStoreMasterModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="p-5 overflow-y-auto flex-1 space-y-4">
-                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
-                    <p class="text-xs font-bold text-slate-700">企業・店舗を追加</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input type="text" id="new-store-company" list="company-datalist" placeholder="企業名（例：夢屋）" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <datalist id="company-datalist"></datalist>
-                        <input type="text" id="new-store-name" placeholder="店舗名（例：霧島店）" onkeydown="if(event.key==='Enter'){event.preventDefault();addStoreMasterItem();}" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <button type="button" onclick="addStoreMasterItem()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-                        企業・店舗を追加
-                    </button>
-                </div>
-
-                <div id="store-master-list" class="space-y-3"></div>
-            </div>
-
-            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="fetchStoreMasterFromSheet(false)" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
-                        シートから読込
-                    </button>
-                    <button type="button" onclick="syncStoreMasterToSheet(false)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
-                        シートへ保存
-                    </button>
-                </div>
-                <button type="button" onclick="closeStoreMasterModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
-                    完了して反映
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== プレビュー＆送信モーダル ==================== -->
+    <!-- ==================== プレビュー・シート送信モーダル ==================== -->
     <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
                 <div>
                     <h3 class="text-base font-bold text-slate-900">報告書プレビュー・送信確認</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">内容を確認してスプレッドシートへ送信・保存します</p>
+                    <p class="text-xs text-slate-500 mt-0.5">内容をご確認のうえ「確定してシートへ送信」を押してください</p>
                 </div>
                 <button type="button" onclick="closePreviewModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -576,16 +484,97 @@
                     </svg>
                 </button>
             </div>
-
-            <div id="preview-content" class="p-5 overflow-y-auto flex-1 space-y-4 text-sm"></div>
-
-            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
-                <button type="button" onclick="closePreviewModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
-                    戻って修正
+            <div id="preview-content" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="goToTopPage()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span>トップページに戻る</span>
                 </button>
-                <button type="button" id="submit-report-btn" onclick="submitReportToSheetAndSave()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-                    確定してシートへ送信
+                <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
+                    <button type="button" onclick="closePreviewModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                        戻って修正
+                    </button>
+                    <button type="button" id="submit-report-btn" onclick="submitReportToSheetAndSave()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                        確定してシートへ送信
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 商品リスト編集モーダル ==================== -->
+    <div id="product-master-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">商品リスト編集</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">プルダウンに表示する商品名を追加・削除できます</p>
+                </div>
+                <button type="button" onclick="closeProductMasterModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                 </button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                <div class="flex gap-2">
+                    <input type="text" id="new-product-name" placeholder="新しい商品名を入力" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button type="button" onclick="addProductMasterItem()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition">追加</button>
+                </div>
+                <div id="product-master-list" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button type="button" onclick="confirmClearProductMaster()" class="text-xs text-slate-500 hover:text-rose-600 font-semibold">初期リストに戻す</button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="fetchProductMasterFromSheet(false)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">シートから読込</button>
+                        <button type="button" onclick="syncProductMasterToSheet(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">シートへ保存</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="goToTopPage()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+                    <span>トップページに戻る</span>
+                </button>
+                <button type="button" onclick="closeProductMasterModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 企業・店舗マスタ編集モーダル ==================== -->
+    <div id="store-master-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">企業・店舗マスタ編集</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">企業名・店舗名の候補を追加・削除できます</p>
+                </div>
+                <button type="button" onclick="closeStoreMasterModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" id="new-store-company" list="company-datalist" placeholder="企業名（例：夢屋）" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <datalist id="company-datalist"></datalist>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-store-name" placeholder="店舗名（例：霧島店）" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" onclick="addStoreMasterItem()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition">追加</button>
+                    </div>
+                </div>
+                <div id="store-master-list" class="space-y-2.5"></div>
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="fetchStoreMasterFromSheet(false)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">シートから読込</button>
+                    <button type="button" onclick="syncStoreMasterToSheet(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">シートへ保存</button>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="goToTopPage()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+                    <span>トップページに戻る</span>
+                </button>
+                <button type="button" onclick="closeStoreMasterModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">閉じる</button>
             </div>
         </div>
     </div>
@@ -593,26 +582,16 @@
     <!-- ==================== 保存済みの報告書履歴モーダル ==================== -->
     <div id="history-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
                 <div>
                     <h3 class="text-base font-bold text-slate-900">保存済みの報告書履歴</h3>
                     <p class="text-xs text-slate-500 mt-0.5">一時保存は編集可能・送信済み履歴はスプレッドシートと同期されます</p>
                 </div>
-                <button type="button" id="close-history-btn" onclick="closeHistoryModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs text-slate-600">保存件数: <strong id="history-modal-count">0</strong> 件</span>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="fetchReportsFromSheet(false)" class="px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
-                        シートから履歴読込
-                    </button>
-                    <button type="button" onclick="exportReportsCSV()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
-                        CSVダウンロード
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="close-history-btn" onclick="closeHistoryModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
                     </button>
                 </div>
             </div>
@@ -634,6 +613,15 @@
             </div>
 
             <div id="history-list-container" class="p-5 pt-2.5 overflow-y-auto flex-1 space-y-3"></div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end">
+                <button type="button" onclick="goToTopPage()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span>トップページに戻る</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -733,13 +721,16 @@
                         </button>
                     </div>
                     <textarea id="gas-script-code" readonly rows="8" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed focus:outline-none"></textarea>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                        ※ スプレッドシートの「拡張機能」＞「Apps Script」に貼り付けて保存後、「デプロイ」＞「デプロイを管理」＞鉛筆アイコン＞バージョン「新バージョン」でデプロイしてください。
-                    </p>
                 </div>
             </div>
 
-            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="goToTopPage()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span>トップページに戻る</span>
+                </button>
                 <button type="button" onclick="closeSheetConfigModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
                     閉じる
                 </button>
@@ -1548,6 +1539,7 @@
         let photoRemoteUrls = ['', '', ''];
         let savedReports = [];
         let editingReportId = null;
+        let loadedHistoryReport = null;
         let currentSubmissionId = 'rep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
         let isSubmittingReport = false;
         let confirmCallbackFn = null;
@@ -2071,6 +2063,11 @@
             confirmCallbackFn = null;
         }
 
+        function goToTopPage() {
+            closeAllModals();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         function openCustomConfirm(title, message, onConfirm, okLabel = '実行する') {
             const modal = document.getElementById('custom-confirm-modal');
             const titleEl = document.getElementById('custom-confirm-title');
@@ -2325,19 +2322,21 @@
                     .filter(Boolean);
 
                 return `
-                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2.5 shadow-sm">
                         <div class="flex items-start justify-between gap-2">
-                            <div>
+                            <div class="min-w-0 flex-1">
                                 <p class="text-xs font-bold text-slate-900">${d || '日付未設定'}　${c} ${s}</p>
                                 <p class="text-[11px] text-slate-500 mt-0.5">担当者: ${st || '未入力'}${r?.entryTime ? ` ／ 入店 ${escapeHtml(r.entryTime)}` : ''}</p>
                             </div>
-                            ${statusBadge}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${statusBadge}
+                            </div>
                         </div>
                         ${prodSummary ? `<p class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-xl">${prodSummary}</p>` : ''}
                         ${photoThumbs.length > 0 ? `<div class="grid grid-cols-3 gap-2">${photoThumbs.join('')}</div>` : ''}
-                        <div class="flex items-center justify-between pt-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
                             <span class="text-xs font-bold text-indigo-700">売上合計: ¥${sales}</span>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5 ml-auto">
                                 <button type="button" onclick="loadReportIntoForm('${safeId}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
                                     編集・読込
                                 </button>
@@ -3636,17 +3635,31 @@
         function updateEditingBanner(item) {
             const banner = document.getElementById('editing-banner');
             const text = document.getElementById('editing-banner-text');
+            const bottomBackBtn = document.getElementById('edit-bottom-back-btn');
             if (!banner || !text) return;
-            if (item && editingReportId) {
-                text.textContent = `一時保存データを編集中（${item.date || ''} ${item.companyName || ''} ${item.storeName || ''}）`;
+            if (item && (editingReportId || loadedHistoryReport)) {
+                const prefix = item.sheetSynced ? '履歴から読込した報告書を編集中' : '一時保存データを編集中';
+                text.textContent = `${prefix}（${item.date || ''} ${item.companyName || ''} ${item.storeName || ''}）`;
                 banner.classList.remove('hidden');
+                bottomBackBtn?.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
+                bottomBackBtn?.classList.add('hidden');
             }
+        }
+
+        function returnToHistoryFromEdit() {
+            editingReportId = null;
+            loadedHistoryReport = null;
+            currentSubmissionId = 'rep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            updateEditingBanner(null);
+            resetFormFields(true);
+            openHistoryModal();
         }
 
         function cancelEditMode() {
             editingReportId = null;
+            loadedHistoryReport = null;
             currentSubmissionId = 'rep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
             updateEditingBanner(null);
             resetFormFields(true);
@@ -3687,14 +3700,14 @@
             photoRemoteUrls = Array.isArray(target.photoUrls) ? [...target.photoUrls, '', '', ''].slice(0, 3) : ['', '', ''];
             [0, 1, 2].forEach(renderPhotoSlot);
 
+            loadedHistoryReport = target;
             if (!target.sheetSynced) {
                 editingReportId = target.id;
-                updateEditingBanner(target);
             } else {
                 editingReportId = null;
                 currentSubmissionId = 'rep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                updateEditingBanner(null);
             }
+            updateEditingBanner(target);
 
             closeHistoryModal();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3739,6 +3752,7 @@
                 '現在入力中の内容をクリアしますか？',
                 () => {
                     editingReportId = null;
+                    loadedHistoryReport = null;
                     currentSubmissionId = 'rep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
                     updateEditingBanner(null);
                     resetFormFields(true);
@@ -3895,6 +3909,7 @@
                 persistSavedReports();
 
                 editingReportId = null;
+                loadedHistoryReport = null;
                 currentSubmissionId = 'rep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
                 updateEditingBanner(null);
                 resetFormFields(true);
